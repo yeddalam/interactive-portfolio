@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yedda Lam - Portfolio Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            max-height: 700px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            padding: 24px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='m0 40l40-40h-40z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.assistant {
+            text-align: left;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            padding: 16px 20px;
+            border-radius: 20px;
+            max-width: 80%;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+
+        .user .message-bubble {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .assistant .message-bubble {
+            background: #f8fafc;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 4px;
+        }
+
+        .followup-questions {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .followup-chip {
+            background: #e0e7ff;
+            color: #5338a7;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid #c7d2fe;
+        }
+
+        .followup-chip:hover {
+            background: #6366f1;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .suggested-questions {
+            padding: 0 24px 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .suggestions-title {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .suggestion-chip {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #475569;
+        }
+
+        .suggestion-chip:hover {
+            background: #6366f1;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(99, 102, 241, 0.3);
+        }
+
+        .input-area {
+            padding: 24px;
+            border-top: 1px solid #e2e8f0;
+            background: white;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 24px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s ease;
+            background: #f8fafc;
+        }
+
+        .input-field:focus {
+            border-color: #6366f1;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 16px 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(99, 102, 241, 0.4);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 16px 20px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            border-bottom-left-radius: 4px;
+            max-width: 80px;
+            margin-bottom: 20px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #64748b;
+            animation: typing 1.5s infinite;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .welcome-message {
+            text-align: center;
+            color: #64748b;
+            padding: 40px 0;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+
+        .welcome-message h2 {
+            font-size: 1.5rem;
+            color: #334155;
+            margin-bottom: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 100vh;
+                max-height: none;
+                border-radius: 0;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .header p {
+                font-size: 1rem;
+            }
+            
+            .message-bubble {
+                max-width: 90%;
+            }
+            
+            .suggestions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <header class="header">
+            <div class="header-content">
+                <h1>Hi, I'm Yedda! 👋</h1>
+                <p>Ask me anything about my background, experience, or career goals</p>
+            </div>
+        </header>
+
+        <div class="chat-messages" id="messages">
+            <div class="welcome-message">
+                <h2>Welcome to my portfolio!</h2>
+                <p>I'm passionate about using psychology and research to create meaningful user experiences. Feel free to ask me anything!</p>
+            </div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="typing-dots">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+        </div>
+
+        <div class="suggested-questions">
+            <div class="suggestions-title">💡 Try asking:</div>
+            <div class="suggestions">
+                <div class="suggestion-chip">What roles are you interested in?</div>
+                <div class="suggestion-chip">Tell me about your research experience</div>
+                <div class="suggestion-chip">What are your key skills?</div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <input type="text" class="input-field" id="messageInput" placeholder="Ask me anything about my experience or goals..." />
+                <button class="send-button" id="sendButton">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22,2 15,22 11,13 2,9"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let questionCount = 0;
+        let askedTopics = [];
+
+        const responses = {
+            "roles": {
+                keywords: ["roles", "interested", "position", "job", "career", "transition", "designer", "ux", "product"],
+                answer1: `I'm excited about transitioning into UX/Product Design roles. My psychology background gives me a unique lens for understanding user behavior and designing human-centered experiences.
+
+I'm particularly drawn to **UX Research** and **Product Design** positions where I can apply my research methodology skills to uncover user insights and translate them into meaningful design solutions.
+
+The transition feels natural because both psychology and UX design are fundamentally about understanding people - their needs, motivations, and behaviors.`,
+                answer2: `What excites me most is how UX research is essentially applied psychology at scale. I'm targeting **Product Designer** and **Design Researcher** roles where I can bridge the gap between human behavior insights and product decisions.
+
+My ideal role would involve conducting user interviews, running usability studies, and translating behavioral insights into design recommendations. My dual perspective in psychology and research methodology feels like a valuable asset in this field.`,
+                followups: ["What companies are you most interested in?", "How does your psychology background help with UX?"]
+            },
+
+            "research": {
+                keywords: ["research", "experience", "studies", "thesis", "academic", "mcgill", "lab", "data", "findings"],
+                answer1: `My research experience spans multiple areas. At McGill, I've worked in the **Attention & Social Cognition Lab** using dual eye-tracking technology to study gaze behaviors during conversations - directly relevant to understanding user attention patterns.
+
+🏥 At RI-MUHC, I contributed to developing healthcare apps, including a **concussion recovery app** that tracks symptoms and provides personalized recovery guidance for pediatric patients, and an **AI-powered strep throat diagnosis app** using camera technology.
+
+🎮 I also worked with **Lucid Mind Studio** on "The Road Ahead," a mental health awareness game that's playable on their website. This taught me about interactive storytelling and using games for positive behavior change.`,
+                answer2: `Beyond academic research, my work has been quite hands-on. The **eye-tracking research** at McGill revealed fascinating insights about how people naturally direct their attention - knowledge that directly applies to interface design.
+
+The healthcare apps were particularly meaningful. For the **strep throat diagnosis tool**, we had to balance AI accuracy with an interface simple enough for worried parents to use at 3 AM. The **concussion app** helps families understand complex recovery stages and know when to seek emergency care.
+
+This combination of behavioral research and real-world product development gives me a unique perspective on user-centered design.`,
+                followups: ["What was your most impactful project?", "How do you apply research methods to UX?"]
+            },
+
+            "skills": {
+                keywords: ["skills", "abilities", "technical", "programming", "tools", "software"],
+                answer1: `I bring a diverse combination of research, technical, and human-centered skills:
+
+**Research & Technical:**
+• Statistical analysis and data visualization (Python, R, SPSS, JASP)
+• Experimental design and hypothesis testing
+• Clinical data management (REDCap, OACIS)
+• Eye-tracking technology and behavioral analysis
+
+**Healthcare & Product Development:**
+• Built apps for concussion recovery and AI-powered strep throat diagnosis
+• Experience with medical accuracy requirements and regulatory considerations
+• Cross-functional collaboration with doctors, social workers, and legal professionals
+
+**Human-Centered Skills:**
+• Youth protection case management (18-21 cases)
+• Multilingual capabilities (English, French, Cantonese)
+• Trauma-informed design principles from working with vulnerable populations`,
+                answer2: `What makes my background unique is how I've applied rigorous research methodology to real-world, high-stakes situations:
+
+**From Youth Protection:** I learned to quickly build trust with people in crisis, communicate complex information clearly, and navigate sensitive situations with empathy. Managing caseloads taught me to balance multiple user needs simultaneously.
+
+**From Clinical Research:** Working at Montreal Children's Hospital developed my skills in handling sensitive data, ensuring protocol compliance, and conducting follow-ups for mental health and concussion studies.
+
+**From Game Development:** Contributing to "The Road Ahead" taught me about character design, interactive storytelling, and how to make serious topics engaging without trivializing them.
+
+This blend of empathy, technical rigor, and product development experience is what I'd bring to UX roles.`,
+                followups: ["How does your healthcare experience inform your UX approach?", "What's your process for user research?"]
+            },
+
+            "companies": {
+                keywords: ["google", "apple", "dialogue", "healthcare", "healthtech", "company", "companies", "work", "employer"],
+                answer1: `I'm particularly interested in companies that use technology to solve meaningful human problems, especially in healthcare:
+
+**Dialogue** is at the top of my list - as a Canadian healthtech company, they're directly addressing healthcare accessibility challenges I've witnessed firsthand. My experience developing healthcare apps gives me insight into the unique UX challenges in this space.
+
+Companies like **Google Health** and **Apple Health** also appeal to me because of their commitment to evidence-based design and user privacy in sensitive health contexts.`,
+                answer2: `What attracts me to certain companies is their commitment to **research-driven design**. I want to work where decisions are based on user behavior data rather than assumptions.
+
+The healthcare technology space is particularly compelling because good design can genuinely improve health outcomes, while poor design can create barriers to care. That level of impact motivates me professionally.`,
+                followups: ["What draws you specifically to healthcare technology?", "What's your ideal work environment?"]
+            },
+
+            "why": {
+                keywords: ["why", "ux", "design", "tech", "technology", "motivation", "passion"],
+                answer1: `My motivation comes from seeing how design impacts real outcomes. Working in youth protection showed me how poorly designed systems create additional barriers for families in crisis.
+
+The healthcare app development at RI-MUHC demonstrated the opposite - how thoughtful UX design can help children recover faster and give families clear guidance during stressful times.
+
+That's the kind of meaningful impact I want to contribute to through UX work.`,
+                answer2: `The transition to UX feels like a natural evolution of my psychology and research background. I've seen how behavioral insights can be applied to create better user experiences that genuinely help people.
+
+Technology has the unique ability to scale empathy and expertise. I want to be part of creating digital experiences that remove barriers rather than create them.`,
+                followups: ["What's a key design principle you follow?", "How do you measure UX success?"]
+            },
+
+            "projects": {
+                keywords: ["projects", "impact", "work", "accomplishments", "examples", "portfolio", "interesting", "apps", "concussion", "strep", "game"],
+                answer1: `I've worked on several meaningful projects that showcase different aspects of user-centered design:
+
+🧠 **Concussion Recovery App** (RI-MUHC): Developed a comprehensive system that tracks symptoms and provides personalized recovery guidance for pediatric patients. The app reminds families what recovery stage they're at, suggests activity modifications, and alerts them when to seek emergency care.
+
+🦠 **AI-Powered Strep Throat Diagnosis** (RI-MUHC): Built an innovative app that uses camera technology and AI to help parents identify potential throat infections. This required careful balance between diagnostic accuracy and user-friendly design for stressed families.
+
+🎮 **"The Road Ahead" Mental Health Game** (Lucid Mind Studio): Contributed to game design, character development, and interactive storytelling for a mental health awareness project. This taught me how to make serious topics engaging and accessible.`,
+                answer2: `Each project taught me different aspects of human-centered design in challenging contexts:
+
+**Youth Protection Case Management:** Managing 18-21 cases simultaneously taught me to design systems that work under pressure. I learned to prioritize information, create clear communication channels, and build trust quickly with vulnerable populations.
+
+**Clinical Research Data Collection:** Recruiting participants for mental health and concussion studies at Montreal Children's Hospital required designing research protocols that were both scientifically rigorous and sensitive to families' emotional states.
+
+**Cross-functional Collaboration:** Working with doctors, social workers, educators, lawyers, and law enforcement taught me how to communicate design decisions to diverse stakeholders and incorporate different perspectives into solutions.
+
+These experiences shaped my approach to UX - always considering the human context and emotional state behind every interaction.`,
+                followups: ["What was your biggest challenge in these projects?", "How do you design for sensitive user contexts?"]
+            },
+
+            // Follow-up responses
+            "companies_interested": {
+                keywords: ["companies", "most", "interested"],
+                text: `**Dialogue** is definitely my top choice - they're pioneering accessible healthcare technology in Canada. Having built healthcare apps myself, I understand the unique challenges they're solving.
+
+I'm also interested in **Google Health** for their AI-powered diagnostic tools and **Apple Health** for their privacy-first approach to sensitive health data. These align perfectly with my experience in clinical research and healthcare app development.`
+            },
+
+            "psychology_background": {
+                keywords: ["psychology", "background", "help"],
+                text: `Psychology gives me a deep understanding of **cognitive biases**, **user motivations**, and **behavioral patterns** that directly inform UX decisions.
+
+For example, understanding how people process information under stress helped me design clearer interfaces for our healthcare apps. My research training also means I know how to design unbiased user studies and interpret behavioral data accurately.`
+            },
+
+            "impactful_project": {
+                keywords: ["impactful", "project"],
+                text: `The **concussion recovery app** has been the most impactful. We're directly helping children recover safely while giving parents clear guidance during a scary time.
+
+One family told us the app prevented an unnecessary ER visit at 2 AM because it clearly explained which symptoms were normal versus concerning. That's the kind of real-world impact that drives my passion for healthcare UX.`
+            },
+
+            "research_methods_ux": {
+                keywords: ["research", "methods", "ux"],
+                text: `I apply rigorous **experimental design** to UX research - proper control groups, avoiding leading questions, and statistical analysis of results.
+
+My psychology training helps me design studies that actually uncover user behavior rather than just confirming assumptions. I also use **mixed methods** - combining quantitative data with qualitative insights from user interviews.`
+            }
+        };
+
+        function findMatch(question) {
+            const lowerQuestion = question.toLowerCase();
+            let bestMatch = null;
+            let highestScore = 0;
+
+            for (const [category, data] of Object.entries(responses)) {
+                let score = 0;
+                for (const keyword of data.keywords) {
+                    if (lowerQuestion.includes(keyword)) {
+                        score += 1;
+                    }
+                }
+                if (score > highestScore) {
+                    highestScore = score;
+                    bestMatch = category;
+                }
+            }
+            return bestMatch;
+        }
+
+        function getResponse(category) {
+            const data = responses[category];
+            if (!data) return null;
+            
+            // For follow-up responses, just return the text
+            if (data.text) {
+                return { text: data.text, followups: [] };
+            }
+            
+            // For main topics, use answer1 or answer2
+            if (askedTopics.includes(category)) {
+                return { text: data.answer2, followups: data.followups || [] };
+            } else {
+                askedTopics.push(category);
+                return { text: data.answer1, followups: data.followups || [] };
+            }
+        }
+
+        function addMessage(message, isUser = false, followups = []) {
+            const messagesContainer = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.innerHTML = message.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            if (followups.length > 0 && !isUser && questionCount < 8) {
+                const followupContainer = document.createElement('div');
+                followupContainer.className = 'followup-questions';
+                
+                followups.forEach(followup => {
+                    const chip = document.createElement('div');
+                    chip.className = 'followup-chip';
+                    chip.textContent = followup;
+                    chip.addEventListener('click', () => askQuestion(followup));
+                    followupContainer.appendChild(chip);
+                });
+                
+                bubble.appendChild(followupContainer);
+            }
+            
+            messageDiv.appendChild(bubble);
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTyping() {
+            document.getElementById('typingIndicator').style.display = 'block';
+            document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+        }
+
+        function hideTyping() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addMessage(message, true);
+            input.value = '';
+            questionCount++;
+            
+            showTyping();
+            
+            setTimeout(() => {
+                hideTyping();
+                
+                let response;
+                let followups = [];
+                
+                // After 8 questions, guide to direct contact
+                if (questionCount >= 8) {
+                    response = `I appreciate your interest in learning more about my background and experience! For more detailed discussions about specific projects, my career transition, or to explore how my skills might fit your needs, I'd love to connect directly.
+
+Feel free to reach out at **yeddalam1@gmail.com** and we can schedule a time to chat in more detail.`;
+                    followups = [];
+                } else {
+                    // Try to find a matching response
+                    const category = findMatch(message);
+                    if (category) {
+                        const responseData = getResponse(category);
+                        if (responseData) {
+                            response = responseData.text;
+                            followups = responseData.followups;
+                        }
+                    }
+                    
+                    if (!response) {
+                        const fallbacks = [
+                            "That's an interesting question! Could you be a bit more specific? I'd love to dive deeper into what you're curious about.",
+                            "I want to give you the most helpful answer - could you tell me a bit more about what aspect you're most interested in?",
+                            `Great question! For more detailed discussions, feel free to reach out directly at **yeddalam1@gmail.com** - I'd love to chat more!`
+                        ];
+                        response = fallbacks[Math.floor(Math.random() * fallbacks.length)];
+                        followups = [];
+                    }
+                }
+                
+                addMessage(response, false, followups);
+                
+            }, 800 + Math.random() * 1200);
+        }
+
+        function askQuestion(question) {
+            document.getElementById('messageInput').value = question;
+            sendMessage();
+        }
+
+        // Event listeners
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        document.getElementById('sendButton').addEventListener('click', sendMessage);
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            const suggestionChips = document.querySelectorAll('.suggestion-chip');
+            suggestionChips.forEach(chip => {
+                chip.addEventListener('click', function() {
+                    askQuestion(this.textContent);
+                });
+            });
+
+            setTimeout(() => {
+                addMessage("Hi there! I'm excited to chat about my journey from psychology research to UX design. I love talking about how understanding human behavior can create better digital experiences. What would you like to know? 😊");
+            }, 500);
+        });
+    </script>
+</body>
+</html>
